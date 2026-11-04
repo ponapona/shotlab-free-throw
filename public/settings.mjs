@@ -1,6 +1,6 @@
 // Generated from config/defaults.json. Run npm run config after editing.
 export const SETTINGS = {
-  "app_version": "0.3.0",
+  "app_version": "0.3.1",
   "schema_version": "shotlab/1.0",
   "model": {
     "name": "MediaPipe Pose Landmarker Heavy float16",

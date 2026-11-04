@@ -2,15 +2,15 @@
 
 ## GitHubへ反映する
 
-1. `ShotLab-GitHub-v0.3.0.zip` を右クリックし、「すべて展開」を選びます。
+1. `ShotLab-GitHub-v0.3.1.zip` を右クリックし、「すべて展開」を選びます。
 2. 中の `shotlab-github` を開き、`src`、`public`、`components`、`package.json` が同じ場所に見える状態にします。
 3. https://github.com/ponapona/shotlab-free-throw の **Code** を開きます。ブランチは **main**。
 4. **Add file → Upload files** を押します。
 5. `shotlab-github` の中身をすべて選び、アップロード欄へドラッグします。ZIPや外側のフォルダーごとではありません。
-6. Commit changes欄に `Update ShotLab to v0.3.0` と入力し、**Commit directly to the main branch** を選び、緑の **Commit changes**。
+6. Commit changes欄に `Update ShotLab to v0.3.1` と入力し、**Commit directly to the main branch** を選び、緑の **Commit changes**。
 7. **Actions → Publish GitHub Pages → Run workflow → Branch: main → 緑のRun workflow**。
 8. 最新の実行が **Success** になったら https://ponapona.github.io/shotlab-free-throw/ を開き、**Ctrl+F5**。
-9. 画面上部に **v0.3.0** があることを確認します。既存のリポジトリやPages設定を作り直す必要はありません。
+9. 画面上部に **v0.3.1** があることを確認します。既存のリポジトリやPages設定を作り直す必要はありません。
 
 ## 既存のデータを使う
 
@@ -37,3 +37,7 @@
 6. **カラム説明CSV／データの読み方HTML**も新しい版で保存します。
 
 詳しい入力変数の選び方は [pca.md](pca.md)、計算は [methods.md](methods.md)、確認範囲は [validation.md](validation.md) を参照してください。
+
+## v0.3.1の表示
+
+左の動画に選択したシュート（再生中は現在のシュート）の放物線全体をオレンジ色で重ねます。「ボール軌道を重ねる」でオン／オフ。停止中も線を残します。右側は身体の波形だけです。検出・補完の計算方法と出力列はv0.3.0と同じです。

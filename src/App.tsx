@@ -495,6 +495,11 @@ export default function Home() {
     metrics = frame?.f ?? {},
     accepted = shots.filter((s) => s.outcome !== null).length,
     successes = shots.filter((s) => s.outcome === 1).length;
+  // Follow playback/seek into a shot so the curve, labels and edit target agree.
+  // Retain the last shot in the gap after it, rather than reverting to an old selection.
+  useEffect(() => {
+    if (current && current.id !== selected) setSelected(current.id);
+  }, [current?.id, selected]);
   const seek = (t) => {
     if (video.current) {
       video.current.currentTime = Math.max(
@@ -573,51 +578,52 @@ export default function Home() {
     c.globalAlpha = 1;
     c.setLineDash([]);
     if (!ballOverlay) return;
-    // Raw observations stay visible even when a parabola cannot be fitted.
-    for (const f of data.frames) {
-      if (f.t > time || f.t < time - 2.5 || !f.ball) continue;
-      c.fillStyle = f.ball.source === "manual" ? LEFT : "#dce3e8";
+    // Show the complete fitted flight for the playing shot, or the selected shot
+    // while paused/between shots. It must remain visible when playback stops.
+    const displayShot = current ?? selectedShot;
+    const fit = data.ball_fits?.find(
+      (f) => f.shot_id === displayShot?.id && f.status === "fitted",
+    );
+    if (fit) {
       c.beginPath();
-      c.arc(f.ball.x, f.ball.y, Math.max(2, el.width / 400), 0, Math.PI * 2);
+      for (let i = 0; i <= 120; i++) {
+        const t = fit.start_s + (fit.end_s - fit.start_s) * i / 120;
+        const u = t - fit.origin_s;
+        const x = fit.x[0] + fit.x[1] * u;
+        const y = fit.y[0] + fit.y[1] * u + fit.y[2] * u * u;
+        if (i === 0) c.moveTo(x, y);
+        else c.lineTo(x, y);
+      }
+      // Dark underlay keeps the orange line legible on a bright gym floor.
+      c.lineJoin = "round";
+      c.strokeStyle = "rgba(30, 20, 5, 0.65)";
+      c.lineWidth = Math.max(4, el.width / 150);
+      c.stroke();
+      c.strokeStyle = "#ff9500";
+      c.lineWidth = Math.max(2.5, el.width / 240);
+      c.stroke();
+    }
+    if (ballEditing && displayShot) {
+      for (const f of data.frames) {
+        if (f.t < displayShot.start || f.t > displayShot.end) continue;
+        const edit = f.ball_edit;
+        if (!["point", "assumed"].includes(edit?.kind)) continue;
+        c.strokeStyle = edit.kind === "assumed" ? "#c78bff" : LEFT;
+        c.lineWidth = 2;
+        c.beginPath();
+        c.arc(edit.x, edit.y, Math.max(4, el.width / 140), 0, Math.PI * 2);
+        c.stroke();
+      }
+    }
+    if (frame?.ball_corrected && frame.ball_corrected.shot_id === displayShot?.id) {
+      const b = frame.ball_corrected;
+      c.fillStyle = "#ff9500";
+      c.beginPath();
+      c.arc(b.x, b.y, Math.max(4, el.width / 160), 0, Math.PI * 2);
       c.fill();
     }
-    if (frame?.ball) {
-      c.strokeStyle = frame.ball.source === "manual" ? LEFT : "#fff";
-      c.beginPath();
-      c.arc(
-        frame.ball.x,
-        frame.ball.y,
-        Math.max(5, frame.ball.r ?? 5),
-        0,
-        Math.PI * 2,
-      );
-      c.stroke();
-    }
-    c.setLineDash([5, 4]);
-    const trail = data.frames.filter(
-      (f) => f.t <= time && f.t > time - 2.5 && f.ball_corrected,
-    );
-    c.strokeStyle = BALL;
-    c.lineWidth = 1.7;
-    let last = -1,
-      lastShot = null;
-    c.beginPath();
-    for (const f of trail) {
-      const b = f.ball_corrected;
-      if (f.t - last > 0.1 || b.shot_id !== lastShot) c.moveTo(b.x, b.y);
-      else c.lineTo(b.x, b.y);
-      last = f.t;
-      lastShot = b.shot_id;
-    }
-    c.stroke();
-    if (frame?.ball_corrected) {
-      const b = frame.ball_corrected;
-      c.strokeStyle = "#ffd17b";
-      c.beginPath();
-      c.arc(b.x, b.y, 5, 0, Math.PI * 2);
-      c.stroke();
-    }
-  }, [data, frame, overlay, ballOverlay, bodyOnly, time]);
+  }, [data, frame, overlay, ballOverlay, bodyOnly, time, current, selectedShot, ballEditing]);
+
   const openFile = (f) => {
     setError("");
     setImportError("");
@@ -1140,7 +1146,7 @@ export default function Home() {
                   checked={ballOverlay}
                   onCheckedChange={setBallOverlay}
                 />
-                ボール軌道
+                ボール軌道を重ねる
               </label>
               <span className="mono">
                 FRAME {String(frame?.i ?? 0).padStart(4, "0")}
@@ -1472,34 +1478,12 @@ export default function Home() {
                   min={-45}
                   max={45}
                 />
-                <Wave
-                  data={data}
-                  time={time}
-                  title="ボール位置 Y（下向き正）"
-                  keys={["ball_y_px", "ball_y_px_corrected"]}
-                  colors={["#9aa4b1", BALL]}
-                  labels={["観測", "放物線補正"]}
-                  min={0}
-                  max={data.meta.height}
-                  unit="px"
-                />
               </>
             ) : (
               <div className="loading-data">
                 動画を読み込むと、ここに角度と波形を表示します。
               </div>
             )}
-            <div className="ball-legend">
-              <span>
-                <i style={{ background: "#9aa4b1" }} />
-                ボール観測
-              </span>
-              <span>
-                <i style={{ background: BALL }} />
-                放物線補正
-              </span>
-              <span>飛行区間・事後推定</span>
-            </div>
             <div className="signal-foot">
               波形にカーソルを合わせると数値を表示。角度の欠測区間は線をつなぎません。
             </div>
@@ -2024,7 +2008,7 @@ export default function Home() {
             </p>
             <h3>結果・区間・ボール</h3>
             <p>
-              successは成功1、失敗0、未確認は空欄。区間は姿勢からの候補なので離手時刻を確認してください。ボールはAIと固定カメラの背景差分から候補を探し、放物線へつなぎます。自動検出がなくても「3点から軌道を復元」で異なる3時刻の点を指定できます。緑は見える球の手動観測、紫は見えない位置の仮定、橙の破線は事後推定です。仮定点を使った曲線全体には印が付きます。元の自動候補は保持します。接触前の範囲で指定し、曲線を映像と照合してください。基準位置との精度は未検証です。
+              successは成功1、失敗0、未確認は空欄。区間は姿勢からの候補なので離手時刻を確認してください。ボールはAIと固定カメラの背景差分から候補を探し、放物線へつなぎます。自動検出がなくても「3点から軌道を復元」で異なる3時刻の点を指定できます。緑は見える球の手動観測、紫は見えない位置の仮定、動画に重ねる橙の実線は放物線の事後推定です。仮定点を使った曲線全体には印が付きます。元の自動候補は保持します。接触前の範囲で指定し、曲線を映像と照合してください。基準位置との精度は未検証です。
             </p>
             <h3>精度を検証するには</h3>
             <p>
