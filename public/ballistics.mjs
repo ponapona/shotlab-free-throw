@@ -1,7 +1,7 @@
 /** Offline image-plane trajectory reconstruction. Raw observations are never changed. */
 import { SETTINGS } from "./settings.mjs";
 import { applyBallEdits } from "./ball-tracking.mjs";
-export const BALL_METHOD = "hybrid_parabola_v2";
+export const BALL_METHOD = "hybrid_parabola_v3";
 const finite = (v) => typeof v === "number" && Number.isFinite(v);
 const rounded = (v) => (finite(v) ? Number(v.toFixed(5)) : null);
 
@@ -49,7 +49,7 @@ const residual = (m, p) => {
   const q = position(m, p.u);
   return Math.hypot(q.x - p.x, q.y - p.y);
 };
-function plausible(m, h, w) {
+function plausible(m, h, w, config) {
   if (!m.x || !m.y) return false;
   const apex = -m.y[1] / (2 * m.y[2]);
   return (
@@ -57,6 +57,10 @@ function plausible(m, h, w) {
     m.y[2] < h * 5 &&
     apex > 0.12 &&
     apex < 1.5 &&
+    // A barely curved background track is not evidence of a shooting arc.
+    // Require ascent larger than the image-plane residual/noise scale.
+    (m.y[1] * m.y[1]) / (4 * m.y[2]) >
+      h * config.auto_min_rise_height_fraction &&
     Math.abs(m.x[1]) > w * 0.025
   );
 }
@@ -218,46 +222,41 @@ export function fitFlight(frames, shot, meta) {
   );
   const middle = points.filter((p) => p.u > 0.3 && p.u < 0.9),
     late = points.filter((p) => p.u >= 0.8);
-  for (let trial = 0; trial < config.ransac_trials; trial++) {
-    const guided =
-      trial % 2 === 0 && initial.length && middle.length && late.length;
-    const sample = (
-      guided
-        ? [
-            initial[rand(initial.length)],
-            middle[rand(middle.length)],
-            late[rand(late.length)],
-          ]
-        : [
-            points[rand(points.length)],
-            points[rand(points.length)],
-            points[rand(points.length)],
-          ]
-    ).sort((a, b) => a.t - b.t);
+  // A moving warm-colored ball can be outnumbered by dozens of bright
+  // background components per frame. Color is only a proposal cue: every
+  // model must still pass the same trajectory, wrist and temporal support
+  // checks, and its support is searched in all observations below.
+  const isWarm = (p) => p.manual || p.color_evidence >= 0.5;
+  const warm = points.filter(isWarm);
+  const warmInitial = initial.filter(isWarm);
+  const warmMiddle = middle.filter(isWarm);
+  const warmLate = late.filter(isWarm);
+  const consider = (sample) => {
     if (sample[1].t - sample[0].t < 0.08 || sample[2].t - sample[1].t < 0.08)
-      continue;
+      return;
     const m = model(sample);
-    if (!plausible(m, meta.height, meta.width)) continue;
-    if (anchors.some((p) => residual(m, p) > threshold * 2)) continue;
+    if (!plausible(m, meta.height, meta.width, config)) return;
+    if (anchors.some((p) => residual(m, p) > threshold * 2)) return;
     if (
       wrists.length &&
       Math.min(...wrists.map((w) => Math.hypot(m.x[0] - w.x, m.y[0] - w.y))) >
         Math.hypot(meta.width, meta.height) * config.wrist_gate_diag_fraction
     )
-      continue;
+      return;
     const inside = unique(m, points);
     if (
       inside.length < config.min_observations ||
+      inside[0].u > config.auto_max_initial_gap_s ||
       inside.at(-1).t - inside[0].t < config.auto_min_span_s
     )
-      continue;
+      return;
     if (
       inside.length /
         window.filter((f) => f.t >= inside[0].t && f.t <= inside.at(-1).t)
           .length <
       config.min_support_fraction
     )
-      continue;
+      return;
     const err = inside.reduce((s, p) => s + residual(m, p), 0) / inside.length;
     if (
       inside.length > bestInliers.length ||
@@ -267,7 +266,60 @@ export function fitFlight(frames, shot, meta) {
       bestInliers = inside;
       bestError = err;
     }
+  };
+  // Seed proposals from observed ascending pairs and later candidates with
+  // compatible horizontal speed. This avoids needing three lucky random
+  // draws when the apex leaves the frame or background candidates dominate.
+  for (const p of warmInitial) {
+    for (const q of warm) {
+      const dt = q.t - p.t;
+      if (dt < 0.12 || dt > 0.35 || q.y > p.y - threshold) continue;
+      const vx = (q.x - p.x) / dt;
+      if (Math.abs(vx) <= meta.width * 0.025) continue;
+      if (p.r > 0 && q.r > 0 && (q.r / p.r < 0.5 || q.r / p.r > 2)) continue;
+      const groups = new Map();
+      for (const r of warm) {
+        const after = r.t - q.t;
+        if (after < 0.25 || after > 1.1) continue;
+        const dx = Math.abs(r.x - q.x - vx * after);
+        const gate = threshold * 2 + Math.abs(vx * after) * 0.15;
+        if (dx > gate) continue;
+        const group = Math.floor(after / 0.2);
+        const proposals = groups.get(group) ?? [];
+        proposals.push({ point: r, error: dx });
+        groups.set(group, proposals);
+      }
+      for (const proposals of groups.values()) {
+        proposals.sort((a, b) => a.error - b.error);
+        for (const candidate of proposals.slice(0, 3))
+          consider([p, q, candidate.point]);
+      }
+    }
   }
+  for (let trial = 0; trial < config.ransac_trials; trial++) {
+    const useWarm = trial % 2 === 0 && warm.length >= 3;
+    const pool = useWarm ? warm : points;
+    const earlyPool = useWarm ? warmInitial : initial;
+    const middlePool = useWarm ? warmMiddle : middle;
+    const latePool = useWarm ? warmLate : late;
+    const guided =
+      trial % 4 < 2 && earlyPool.length && middlePool.length && latePool.length;
+    const sample = (
+      guided
+        ? [
+            earlyPool[rand(earlyPool.length)],
+            middlePool[rand(middlePool.length)],
+            latePool[rand(latePool.length)],
+          ]
+        : [
+            pool[rand(pool.length)],
+            pool[rand(pool.length)],
+            pool[rand(pool.length)],
+          ]
+    ).sort((a, b) => a.t - b.t);
+    consider(sample);
+  }
+
   if (!best) return { ...empty, status: "no_valid_parabola" };
   // Detect sustained departure in selected observations, never count competing same-frame candidates.
   const apex = -best.y[1] / (2 * best.y[2]);
@@ -277,6 +329,19 @@ export function fitFlight(frames, shot, meta) {
   for (let i = 0; i < window.length; i++) {
     const f = window[i];
     if (f.t - shot.release <= apex) {
+      streak = 0;
+      departures = [];
+      continue;
+    }
+    const projected = position(best, f.t - shot.release);
+    if (
+      projected.x < 0 ||
+      projected.x > meta.width ||
+      projected.y < 0 ||
+      projected.y > meta.height
+    ) {
+      // The ball can leave the image near the apex. Unrelated visible
+      // components during that gap are not evidence of a rim impact.
       streak = 0;
       departures = [];
       continue;
@@ -299,7 +364,7 @@ export function fitFlight(frames, shot, meta) {
   for (let i = 0; i < 3; i++) {
     if (inside.length < config.min_observations) break;
     const m = model(inside);
-    if (!plausible(m, meta.height, meta.width)) break;
+    if (!plausible(m, meta.height, meta.width, config)) break;
     best = m;
     inside = unique(
       best,
@@ -317,7 +382,7 @@ export function fitFlight(frames, shot, meta) {
     return { ...empty, status: "insufficient_flight_span" };
   const final = model(inside);
   if (
-    !plausible(final, meta.height, meta.width) ||
+    !plausible(final, meta.height, meta.width, config) ||
     anchors.some((p) => residual(final, p) > threshold * 2)
   )
     return { ...empty, status: "no_valid_parabola" };

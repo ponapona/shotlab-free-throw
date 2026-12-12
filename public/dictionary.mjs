@@ -372,7 +372,7 @@ const COMMON = {
   ),
   ball_correction_method: D(
     "補正方法",
-    "hybrid_parabola_v2：画像候補のRANSACと再推定、または3時刻以上の指定点の最小二乗。X一次・Y二次。",
+    "hybrid_parabola_v3：色と時系列による候補提案、RANSACと再推定。画面外の頂点に対応。または3時刻以上の指定点の最小二乗。X一次・Y二次。",
     "文字列",
     "空欄＝補正値なし",
   ),

@@ -1,3 +1,5 @@
+import { browserDelegate } from "./delegate.mjs";
+import { refineThrows } from "./throw-timing.mjs";
 import { enrich, suggestShots, NAMES } from "./engine.mjs";
 import { sha256 } from "./file-hash.mjs";
 import { SETTINGS } from "./settings.mjs";
@@ -117,7 +119,7 @@ async function analyzePose(
           await fetch(asset("api/jobs/" + j.job_id) + "?result=1")
         ).json();
         enrich(d);
-        d.shots = suggestShots(d);
+        d.shots = refineThrows(d, suggestShots(d));
         return d;
       }
       onProgress(status.progress, "原動画の全フレームをCPUで解析しています");
@@ -155,7 +157,7 @@ async function analyzePose(
       );
     const fileset = await FilesetResolver.forVisionTasks(asset("vendor/wasm"));
     const options = {
-      baseOptions: { modelAssetBuffer: model, delegate: "GPU" },
+      baseOptions: { modelAssetBuffer: model, delegate: browserDelegate() },
       runningMode: "VIDEO",
       numPoses: SETTINGS.sampling.num_poses,
       minPoseDetectionConfidence: SETTINGS.confidence.detection,
@@ -251,7 +253,7 @@ async function analyzePose(
       shots: [],
     };
     enrich(data);
-    data.shots = suggestShots(data);
+    data.shots = refineThrows(data, suggestShots(data));
     return data;
   } finally {
     detector?.close();

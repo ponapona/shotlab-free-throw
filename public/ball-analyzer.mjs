@@ -1,3 +1,4 @@
+import { browserDelegate } from "./delegate.mjs";
 import { medianBackground, motionCandidates } from "./ball-motion.mjs";
 import { sha256 } from "./file-hash.mjs";
 import { SETTINGS } from "./settings.mjs";
@@ -81,13 +82,13 @@ export async function analyzeBall(
         asset("vendor/wasm"),
       );
       const options = {
-        baseOptions: { modelAssetBuffer: model, delegate: "GPU" },
+        baseOptions: { modelAssetBuffer: model, delegate: browserDelegate() },
         runningMode: "VIDEO",
         categoryAllowlist: ["sports ball"],
         scoreThreshold: config.score_threshold,
         maxResults: 12,
       };
-      delegate = "GPU";
+      delegate = options.baseOptions.delegate;
       try {
         detector = await ObjectDetector.createFromOptions(fileset, options);
       } catch {

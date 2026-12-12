@@ -1,6 +1,6 @@
 // Generated from config/defaults.json. Run npm run config after editing.
 export const SETTINGS = {
-  "app_version": "0.3.1",
+  "app_version": "0.6.0",
   "schema_version": "shotlab/1.0",
   "model": {
     "name": "MediaPipe Pose Landmarker Heavy float16",
@@ -44,7 +44,9 @@ export const SETTINGS = {
     "auto_min_span_s": 0.35,
     "manual_min_separation_s": 0.06,
     "wrist_gate_diag_fraction": 0.12,
-    "min_support_fraction": 0.35
+    "min_support_fraction": 0.35,
+    "auto_min_rise_height_fraction": 0.05,
+    "auto_max_initial_gap_s": 0.25
   },
   "shot_candidates": {
     "max_gap_s": 0.28,

@@ -1,0 +1,140 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><title>ShotLab　フリースローのカラム説明書</title>
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box}html{background:#e3eaeb}body{margin:0;color:#172f37;font-family:'Noto Sans CJK JP','Yu Gothic',sans-serif;font-size:14px;line-height:1.68;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-variant-numeric:tabular-nums}
+section{background:white;width:210mm;height:296.7mm;padding:13mm 15mm 14mm;position:relative;break-after:page;margin:auto}
+section:last-child{break-after:auto}
+@media screen{section{margin:18px auto;box-shadow:0 6px 20px #24495823}}
+header,footer{display:flex;justify-content:space-between;align-items:center;font-weight:500;color:#56717a;font-size:12px;letter-spacing:.04em}
+header{border-bottom:1px solid #cddcde;padding-bottom:11px}header b{color:#1d393b;font:700 18px Arial;letter-spacing:-.3px}header b:before{content:'';display:inline-block;width:12px;height:12px;border-radius:50%;background:#ce6932;margin-right:7px}
+footer{position:absolute;left:15mm;right:15mm;bottom:10mm;padding-top:8px;border-top:1px solid #d0dcde;font-size:11px}
+h1,h2,h3,p{margin:0}h1{font-size:28px;letter-spacing:.015em;line-height:1.4;margin:22px 0 10px;font-weight:700}
+h2{font-size:17px;line-height:1.45;margin:22px 0 9px}h2:before{content:'';display:inline-block;width:4px;height:15px;background:#0a7c72;margin-right:9px;vertical-align:-1px}
+p{line-break:strict}strong{color:#096d65}p + p{margin-top:6px}.lede{color:#455e68;font-size:14px}.soft{background:#eaf5f3;padding:12px 16px;margin:13px 0;font-size:13.5px}
+table{width:100%;border-collapse:collapse;line-height:1.62;font-size:13.2px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid #d9e3e4;vertical-align:top}
+th{background:#e9f0f1;color:#34505a;font-weight:600;font-size:12px}td:first-child{white-space:nowrap;font-weight:600;color:#163d44}
+.tip{font-size:12.3px;line-height:1.67;color:#526973;margin-top:8px}
+.eq{background:#e8f5f2;border-left:4px solid #0a7c72;color:#074e48;padding:14px 15px;margin:14px 0 12px;line-height:1.6;font-size:16.4px;font-weight:600}
+.box{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:8px 0}.box>div{padding:13px 15px;background:#f2f6f7}.box p{font-size:13px}.box b{display:block;margin-bottom:4px}
+svg{font:13px 'Noto Sans CJK JP';display:block;margin:auto}svg text{fill:#34505a}.code{font-family:Arial,'Noto Sans CJK JP';font-weight:600}.accent{font-weight:600;color:#a84a23}
+.over{display:flex;align-items:center;gap:12px;justify-content:space-between;background:#16363e;color:white;padding:15px 20px;margin:16px 0}.over strong{color:#a8efda;font-weight:600;font-size:19px}.over span{font-size:13.5px}
+.steps{padding:0;margin:8px 0 0 20px}.steps li{padding:3px 0 3px 4px}.steps li::marker{color:#0a756a;font-weight:bold}
+.fig{display:grid;grid-template-columns:300px 1fr;gap:12px;align-items:center;margin-top:11px}.fig p{font-size:13.5px}
+section:first-of-type td,section:first-of-type th{padding:5px 9px}
+section:first-of-type .over{padding:12px 18px;margin:14px 0}
+section:first-of-type h2,section:last-of-type h2{margin-top:17px}
+section:last-of-type td,section:last-of-type th{padding:6px 8px}
+section:last-of-type td:nth-child(2),section:last-of-type th{white-space:nowrap}
+section:last-of-type p,section:last-of-type li{font-size:13.5px;line-height:1.64}
+section:last-of-type .tip{font-size:12px}
+section:last-of-type li{padding-block:2px}
+</style>
+<body>
+<section>
+<header><b>ShotLab</b><span>フリースロー動作解析　／　カラム説明書</span></header>
+<h1>1行が1投。まず、5つの列を読む</h1>
+<p class="lede">「CSV・説明書」で日本語を選び、<strong>ShotLab_特徴量.csv</strong> を開きます。1行目は列名です。2行目以降に、動画ごとに登録したシュートが1投ずつ並びます。</p>
+<div class="over"><span>たとえば、3本の動画で投数が異なる場合</span><strong>7 投 ＋ 12 投 ＋ 5 投 ＝ 24 行</strong></div>
+<h2>フォームを表す5項目</h2>
+<table><thead><tr><th>CSVの列名</th><th>意味と読み方</th></tr></thead>
+<tr><td>膝の最小内角_度</td><td>沈み込んだときの膝の角度。腰・膝・足首を結びます。<br>70度と90度なら、70度の方が深く曲げています。</td></tr>
+<tr><td>体幹の前傾角_度</td><td>離手付近で、腰から肩に引いた線が鉛直から傾く角度。<br>ゴール側に傾くと正、反対側に傾くと負です。</td></tr>
+<tr><td>肘の最大内角_度</td><td>離手付近で肘が最も伸びたときの内角。肩・肘・手首を結びます。180度に近いほど、まっすぐです。</td></tr>
+<tr><td>手首の相対高_体幹長比</td><td>肩よりどれだけ高い位置に手首があるかを、体幹の長さを1として表します。計算例は3ページです。</td></tr>
+<tr><td>膝と肘の伸展時間差_ms</td><td>膝と肘が伸び幅の半分に達した時刻の差です。<strong>正は膝が先、負は肘が先</strong>です。計算例は2ページです。</td></tr>
+</table>
+<h2>同じ表にある9つの記録項目</h2>
+<table>
+<tr><th>CSVの列名</th><th>読み方</th></tr>
+<tr><td>選手ID・セットID・投番号</td><td>この3列を組み合わせて1投を識別します。別の表との結合にも3列すべてを使います。</td></tr>
+<tr><td>経験区分・投球側</td><td>初心者／経験者／未登録と、右／左です。全員に同じ基準で経験区分を登録します。</td></tr>
+<tr><td>成否</td><td>映像で確認した成功が1、失敗が0、未確認は空欄です。</td></tr>
+<tr><td>離手時刻_秒</td><td>動画の先頭から、指先とボールの分離を初めて確認できるコマまでの時間です。未確認の場合は自動候補です。</td></tr>
+<tr><td>離手確認済み・測定上の注意</td><td>離手時刻の確認済みは1、未確認は0です。注意欄には関節の欠測や測定範囲の端での最小値などが表示されます。</td></tr></table>
+<div class="soft"><strong>分析前に確認</strong>　空欄のままの測定値は欠測です。0で埋めると、実際に測定した値と区別できなくなります。100投を5人で撮影した場合、選手数は5人です。</div>
+<footer><span>ShotLab　0.6.0　／　数値例は説明用</span><b>01　／　04</b></footer></section>
+
+<section><header><b>ShotLab</b><span>特徴量の計算　／　膝と肘の順序</span></header>
+<h1>膝と肘、どちらが先に伸びたか</h1>
+<p class="lede">ここで比べるのは、それぞれの関節が<strong>伸び幅の半分の角度に達した時刻</strong>です。動き始めた時刻や、伸び切った時刻とは区別してください。</p>
+<div class="eq">伸展時間差（ms）＝（肘の中点時刻［秒］− 膝の中点時刻［秒］）× 1,000</div>
+<h2>1　関節ごとに、中点の角度を求める</h2>
+<p>伸展とは関節を伸ばす動きです。最小角とその後の最大角のちょうど真ん中を使います。</p>
+<table style="margin-top:9px"><tr><th>関節</th><th>最小角 → 最大角</th><th>中点の角度</th><th>中点に達した時刻</th></tr>
+<tr><td>膝</td><td>80° → 160°</td><td>（80 ＋ 160）÷ 2 ＝ 120°</td><td>2.20 秒</td></tr>
+<tr><td>肘</td><td>60° → 160°</td><td>（60 ＋ 160）÷ 2 ＝ 110°</td><td>2.28 秒</td></tr></table>
+<h2>2　波形で、中点を通った時刻を読み取る</h2>
+<svg viewBox="0 0 674 214" width="660" height="210">
+<rect x="1" y="0" width="672" height="214" fill="#f5f8f8"/>
+<g stroke="#cfddde" fill="none"><path d="M82 40H628M82 98H628M82 156H628"/><path d="M82 32V156H628"/></g>
+<text x="18" y="19" font-size="11">伸び幅</text><text x="67" y="44" text-anchor="end">100%</text><text x="67" y="102" text-anchor="end">50%</text><text x="67" y="160" text-anchor="end">0%</text>
+<path d="M82 156H140 C200 156 211 123 272 98 S349 40 433 40 H619" stroke="#097b70" stroke-width="3.6" fill="none"/>
+<path d="M82 156H253 C342 156 357 115 424 98 S518 40 581 40 H619" stroke="#c65a24" stroke-width="3.6" fill="none"/>
+<g stroke-dasharray="4 4" stroke-width="1.6"><path d="M272 98V163" stroke="#097b70"/><path d="M424 98V163" stroke="#b54d22"/></g>
+<circle cx="272" cy="98" r="5" fill="#097b70"/><circle cx="424" cy="98" r="5" fill="#c65a24"/>
+<text x="244" y="80" style="fill:#007266;font-weight:bold">膝</text><text x="437" y="118" style="fill:#b74a14;font-weight:bold">肘</text>
+<path d="M272 30H424M272 23V37M424 23V37" stroke="#25444d" stroke-width="1.4"/>
+<text x="348" y="22" text-anchor="middle" font-weight="bold">80 ms</text>
+<text x="272" y="181" text-anchor="middle">2.20 秒</text><text x="424" y="181" text-anchor="middle">2.28 秒</text>
+<text x="619" y="201" text-anchor="end" font-size="12">動画内の時刻 →</text></svg>
+<p class="tip">図は説明用です。2本の線で角度の範囲が違うため、各関節の最小角を0％、最大角を100％としています。50％を複数回通るときは、伸ばす方向に最後に通った時刻を使います。</p>
+<h2>3　肘の時刻から膝の時刻を引く</h2>
+<div class="soft"><strong style="font-size:17px">（2.28 − 2.20）× 1,000 ＝ ＋80 ms</strong>　膝が肘より80ミリ秒先です。<br>逆に、膝が2.28秒、肘が2.20秒なら −80 ms となり、肘が先です。差が0なら同時です。</div>
+<p><strong>自分で確かめる</strong>　「計算の確認」のCSVを開き、D列の膝とE列の肘を使います。Excelで2行目の空いたセルに <span class="code">=(E2-D2)*1000</span> と入力し、F列と比べます。両時刻がある行で試してください。</p>
+<p class="tip">30 fpsでは1コマが約33 msです。前後の2点を直線で結んで中点通過時刻を推定します。小数点以下の桁数は測定精度を示しません。丸めによって再計算との差がわずかに出ることがあります。</p>
+<footer><span>ShotLab　0.6.0　／　1 秒 ＝ 1,000 ミリ秒</span><b>02　／　04</b></footer></section>
+<section><header><b>ShotLab</b><span>特徴量の計算　／　身長と映像の大きさ</span></header>
+<h1>手首と指先の高さを、体格に合わせて読む</h1>
+<p class="lede">手首の位置を比べるとき、床からの高さには身長の違いが含まれます。そこで、<strong>同じ人の肩を基準の高さ</strong>にして、<strong>その人の体幹の長さを1</strong>として表します。</p>
+<div class="eq">手首の相対高 ＝（肩の縦座標 − 手首の縦座標）÷ 体幹長</div>
+<div class="fig">
+<svg viewBox="0 0 300 237" width="300" height="237">
+<rect width="300" height="237" fill="#f3f7f7"/>
+<g stroke="#aec2c4" stroke-dasharray="4 3"><path d="M52 27H273M52 97H273M52 197H136"/></g>
+<g fill="none" stroke="#143940" stroke-linejoin="round" stroke-width="4">
+<path d="M136 197V97L189 82L209 27" /><path d="M136 197L175 223" stroke="#8ca2a7"/></g>
+<g stroke="#047c6f" stroke-width="3" fill="white">
+<path d="M136 97V197" stroke-width="5"/><circle cx="136" cy="97" r="5"/><circle cx="136" cy="197" r="5"/><circle cx="209" cy="27" r="5"/></g>
+<circle cx="189" cy="82" r="4" fill="#16363e"/>
+<g stroke="#0a776c" stroke-width="1.5"><path d="M98 97V197M92 97H104M92 197H104"/></g>
+<path d="M241 27V97M235 27H247M235 97H247" stroke="#c35825" stroke-width="1.5"/>
+<g font-size="12" font-weight="600"><text x="170" y="20">手首</text><text x="117" y="89">肩</text><text x="116" y="216">腰</text>
+<text x="44" y="142" text-anchor="middle">体幹長</text><text x="44" y="161" text-anchor="middle">100 px</text><text x="269" y="63" text-anchor="middle" style="fill:#ab471c">70 px</text></g></svg>
+<div><h3>例　肩より70 px高いとき</h3><p>体幹長は、投球側の肩と腰を結んだ直線の長さです。画像上の長さの単位をピクセル（px）といいます。</p>
+<p>画像の縦座標は下にいくほど大きくなるので、肩の値から手首の値を引きます。</p>
+<p><strong>70 ÷ 100 ＝ 0.70 倍</strong></p>
+<p>肩と同じ高さなら0、肩より下なら負です。0.70は体幹長の70％を表します。</p></div></div>
+<h2>映る大きさが違っても、同じ比率なら同じ値になる</h2>
+<table><tr><th>例</th><th>肩から手首までの高さ</th><th>体幹長</th><th>手首の相対高</th></tr>
+<tr><td>A さん</td><td>70 px</td><td>100 px</td><td>70 ÷ 100 ＝ 0.70</td></tr>
+<tr><td>B さん</td><td>105 px</td><td>150 px</td><td>105 ÷ 150 ＝ 0.70</td></tr>
+</table>
+<p class="tip">この補正は、画像全体が均等に拡大・縮小した場合に有効です。腕と胴の長さの比、カメラの角度や奥行きの影響は残ります。身長の効果をすべて取り除くものではありません。</p>
+<h2>離手付近の手首と、離手後の指先を区別する</h2>
+<div class="box"><div><b>手首の相対高　｜　特徴量</b><p>標準の30 fpsでは、離手の前・離手時・直後の3コマで求めた比の中央値です。たとえば 0.68、0.73、0.70 なら、並べ替えて真ん中の <strong>0.70</strong> を使います。</p></div>
+<div><b>人差し指先の相対高　｜　参考値</b><p>同じ式で手首を人差し指の先に置き換えます。離手後の約33・67・100 msのうち、位置を確認できた2時点以上の平均です。離手の瞬間とは測る時点が異なります。</p></div></div>
+<p><strong>自分で確かめる</strong>　「計算の確認」でG～I列の3点がそろった行に <span class="code">=MEDIAN(G2:I2)</span> を使い、J列と比べます。手首の相対高は「特徴量」のK列にも入っています。</p>
+<p class="tip">指先は手元の切り出し幅を変えて2回推定し、位置の差が体幹長の5％以内のときだけ採用します。この基準は予備的なものです。ボールで指が隠れた場合などは空欄になります。</p>
+<footer><span>ShotLab　0.6.0　／　画像上の相対値</span><b>03　／　04</b></footer></section>
+<section><header><b>ShotLab</b><span>データの取り扱い　／　出力後の確認</span></header>
+<h1>5つのCSVを使い分ける</h1>
+<p class="lede">最初は「特徴量」を開きます。数値の計算を確認したいときは「計算確認」、時間に沿って追いたいときは「波形」と「ボール軌道」、手の細かい動きは「手元参考値」を使います。</p>
+<h2>ファイルごとに1行の意味が違う</h2>
+<table><tr><th>ファイル名の末尾</th><th>1行の単位</th><th>見方</th></tr>
+<tr><td>特徴量.csv</td><td>1投</td><td>5つの動作指標と識別情報、成否、確認状態です。<br>登録した投は欠測があっても行を残します。</td></tr>
+<tr><td>計算確認.csv</td><td>1投</td><td>時間差と手首の相対高を計算し直すための表です。<br>同じ動作を表す値を重複して使わないようにします。</td></tr>
+<tr><td>波形.csv</td><td>1投の1コマ</td><td>離手からの時間は、離手前が負、離手時が0、離手後が正です。角度は平滑化前の各コマの値です。</td></tr>
+<tr><td>ボール軌道.csv</td><td>飛行中の1コマ</td><td>観測点と曲線からの推定点を分けています。座標は画像左上から右・下が正です。軌道を推定できない投の行はありません。</td></tr>
+<tr><td>手元参考値.csv</td><td>1投</td><td>離手直後の手首の曲がり、人差し指の第2関節の内角、指先の相対高です。項目ごとの有効時点数も記録します。</td></tr></table>
+<p class="tip">全列の日本語名・英語名・単位・計算方法は「CSV・説明書」から「列一覧」を保存して確認できます。</p>
+<h2>測定条件をそろえる</h2>
+<p>標準の30 fpsでは、膝・肘・体幹の角度を前後1コマを含む3コマで平均します。離手を0とすると、膝の最小角は−27～−4コマ、肘の最大角は−1～＋2コマで探します。体幹の前傾角は0コマが中心です。</p>
+<p>伸展中点には、膝の最大角を−1～＋3コマ、肘の最小角を−12～−1コマで求めて使います。角度変化が10度未満、または通過時刻が不明の場合、時間差は空欄です。</p>
+<p>手元の角度は、2回の推定の差が15度以内で、画面上の線分が十分な長さの時点を使います。3時点のうち2時点以上で採用できた場合だけ、平均を記録します。</p>
+<h2>集計する前のチェック</h2>
+<ol class="steps"><li>動画ごとの撮影投数と登録数を照合します。0投や食い違いがある場合は映像を見直し、見落とした投を追加し、余分な候補を削除します。</li>
+<li>離手確認済み、成否、測定上の注意と空欄を確認します。ボールがリングを通ったかは映像で判定します。</li>
+<li>各選手の投数と欠測数を数えます。投数の多い人ほど、全投を使った集計に大きく影響します。</li></ol>
+<div class="soft"><strong>結合時の注意</strong>　1投に多数のコマがあります。波形の全行に成否を結合して成功数を数えると、同じ投を何度も数えてしまいます。成功数は「特徴量」の表で数えます。</div>
+<footer><span>ShotLab　0.6.0　／　各表の対応は選手ID・セットID・投番号</span><b>04　／　04</b></footer></section>
+</body></html>

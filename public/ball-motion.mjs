@@ -14,7 +14,7 @@ export function medianBackground(images) {
   }
   return out;
 }
-export function motionCandidates(
+function extractMotionCandidates(
   image,
   background,
   width,
@@ -37,7 +37,7 @@ export function motionCandidates(
       max = Math.max(r, g, b),
       min = Math.min(r, g, b);
     const white = max >= 155 && (max - min) / Math.max(1, max) < 0.42;
-    const orange = r >= 110 && r > g * 1.1 && g > b * 1.12 && r - b > 40;
+    const orange = r >= 110 && r > g * 1.1 && r > b * 1.2 && r - b > 35;
     const color =
       cfg.color === "white"
         ? white
@@ -57,6 +57,7 @@ export function motionCandidates(
     maxD = originalHeight * cfg.max_diameter_fraction;
   for (let p = 0; p < mask.length; p++) {
     if (!mask[p]) continue;
+    let orangePixels = 0;
     let head = 0,
       tail = 1,
       x0 = width,
@@ -75,6 +76,9 @@ export function motionCandidates(
       x1 = Math.max(x1, x);
       y0 = Math.min(y0, y);
       y1 = Math.max(y1, y);
+      const k = q * 4;
+      if (image[k] > image[k + 1] * 1.15 && image[k] > image[k + 2] * 1.2)
+        orangePixels++;
       sx += x;
       sy += y;
       for (let dy = -1; dy <= 1; dy++)
@@ -111,9 +115,75 @@ export function motionCandidates(
       h,
       r: Math.min(w, h) / 2,
       confidence: Math.min(0.75, 0.35 + fill * 0.4),
+      color_evidence: orangePixels / tail,
       source: "motion_component",
       status: "candidate_unvalidated",
     });
   }
-  return out.sort((a, b) => b.confidence - a.confidence).slice(0, 40);
+  // Reserve capacity for orange/red components so bright background clutter
+  // cannot discard the ball before temporal fitting sees it.
+  const orangeCandidates = out
+    .filter((b) => b.color_evidence >= 0.5)
+    .sort((a, b) => b.confidence - a.confidence)
+    .slice(0, 20);
+  const rest = out
+    .filter((b) => !orangeCandidates.includes(b))
+    .sort((a, b) => b.confidence - a.confidence)
+    .slice(0, 40 - orangeCandidates.length);
+  return [...orangeCandidates, ...rest];
+}
+
+export function motionCandidates(
+  image,
+  background,
+  width,
+  height,
+  roi,
+  originalWidth,
+  originalHeight,
+  options = {},
+) {
+  const cfg = { ...SETTINGS.ball_tracking.motion, ...options };
+  if (cfg.color === "white" || cfg.color === "orange")
+    return extractMotionCandidates(
+      image,
+      background,
+      width,
+      height,
+      roi,
+      originalWidth,
+      originalHeight,
+      cfg,
+    );
+  // Keep warm-coloured balls separate from bright seat/floor pixels. Joining
+  // both masks can turn a real ball into an oversized background component.
+  const warm = extractMotionCandidates(
+    image,
+    background,
+    width,
+    height,
+    roi,
+    originalWidth,
+    originalHeight,
+    { ...cfg, color: "orange" },
+  ).slice(0, 20);
+  const white = extractMotionCandidates(
+    image,
+    background,
+    width,
+    height,
+    roi,
+    originalWidth,
+    originalHeight,
+    { ...cfg, color: "white" },
+  );
+  return [
+    ...warm,
+    ...white.filter(
+      (b) =>
+        !warm.some(
+          (a) => Math.hypot(a.x - b.x, a.y - b.y) < Math.max(a.r, b.r),
+        ),
+    ),
+  ].slice(0, 40);
 }

@@ -87,3 +87,20 @@ if (!ballBytes || hash(ballBytes) !== ballModel.sha256) {
   await fs.writeFile(ballPath, ballBytes);
 }
 console.log(`Ball model ready: SHA-256 ${hash(ballBytes)}`);
+
+// Additional close-up model. Only run on request, with a local crop.
+const handPath = path.join(root, "public/models/hand.task");
+const expectedHand =
+  "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1";
+let oldHand = await fs.readFile(handPath).catch(() => null);
+if (!oldHand || hash(oldHand) !== expectedHand) {
+  const r = await fetch(
+    "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+    { signal: AbortSignal.timeout(180000) },
+  );
+  if (!r.ok) throw Error("Hand model download failed");
+  const asset = Buffer.from(await r.arrayBuffer());
+  if (hash(asset) !== expectedHand)
+    throw Error("Unexpected Hand Landmarker checksum");
+  await fs.writeFile(handPath, asset);
+}
